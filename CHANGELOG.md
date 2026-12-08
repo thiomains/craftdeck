@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased (Fork)
+
+Changes of this private fork on top of 0.8.4 – see [FORK.md](FORK.md).
+
+### Fixed
+- **Static services behind the proxy are registered at the proxy.** The Velocity bridge only registered dynamic
+  services; a static task that craftdeck created itself (e.g. a static Paper task) was never known to the proxy, and
+  nothing put it into `velocity.toml`. Now every running service with `proxied` (Paper, Purpur, Folia, Fabric – not
+  vanilla, not the proxy) is registered and unregistered like a dynamic one. A server that is already in
+  `velocity.toml` – under its name or under another name with the same address – is not registered a second time,
+  and the bridge never changes or removes entries of `velocity.toml`. Why a service is left out is logged once.
+- **`craftdeck send` (API `POST /players/:uuid/send`, `/cloud exec send`, MCP `send_player`) reports errors.** It
+  answered `{"ok": true}` as soon as the request was queued for the proxy, also for targets the proxy does not know.
+  The panel now asks the proxy bridge (`player.send`) and waits for the result: an unknown or stopped target, a denied
+  or refused connection or no answer within 10 s is an error (HTTP 422 with the reason; `/sdk/send` answers
+  `{ok: false, message}`). A proxy bridge from before this change is reported as too old – update it.
+
+### Not changed
+- Static services still get their ports from the node's `portRange`/`rconPortRange` like dynamic ones. Ports of
+  registered services are never given to another service, so this is no collision – see FORK.md.
+
 ## [0.8.4] – 2026-12-01
 
 ### Security
