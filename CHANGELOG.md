@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 Changes of this private fork on top of 0.8.4 – see [FORK.md](FORK.md).
 
+### Added
+- **Remove a group from a track in the panel** (Permissions → Tracks): every group of a track has a × button
+  (`track.remove`, as `craftdeck perms track <t> remove <g>` already did).
+
 ### Fixed
 - **Static services behind the proxy are registered at the proxy.** The Velocity bridge only registered dynamic
   services; a static task that craftdeck created itself (e.g. a static Paper task) was never known to the proxy, and
