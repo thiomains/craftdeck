@@ -129,14 +129,22 @@
         <!-- tracks -->
         <UCard v-if="tab === 'tracks'">
           <div class="mb-3 flex gap-2"><UInput v-model="newTrack" :placeholder="t('perms.newTrack')" class="w-56" /><UButton icon="i-lucide-plus" :disabled="!newTrack" @click="change({ op: 'track.create', track: newTrack }, () => { newTrack = '' })" /></div>
+          <div class="mb-2 text-sm text-muted">{{ t('perms.trackOrderHint') }}</div>
           <div v-for="tr in ov?.tracks || []" :key="tr.name" class="flex flex-wrap items-center gap-2 border-t border-default py-2">
             <b class="w-32">{{ tr.name }}</b>
-            <UBadge v-for="g in tr.groups" :key="g" variant="subtle" class="gap-1">
-              {{ g }}
-              <button class="ml-1" :title="t('perms.removeFromTrack', { g })" :aria-label="t('perms.removeFromTrack', { g })" @click="change({ op: 'track.remove', track: tr.name, group: g })">×</button>
-            </UBadge>
-            <USelect :model-value="''" :items="(ov?.groups || []).map((g: any) => ({ label: g.name, value: g.name }))" :placeholder="t('perms.appendGroup')" class="w-40" @update:model-value="(g: any) => change({ op: 'track.append', track: tr.name, group: g })" />
-            <UButton size="xs" color="error" variant="ghost" icon="i-lucide-trash-2" @click="deleteTrack(tr.name)" />
+            <span v-if="tr.groups.length" class="text-xs text-muted">{{ t('perms.trackLowest') }}</span>
+            <template v-for="(g, i) in tr.groups" :key="g">
+              <UIcon v-if="i" name="i-lucide-chevron-right" class="text-muted" />
+              <UBadge variant="subtle" class="gap-0.5">
+                <button class="disabled:opacity-30" :disabled="i === 0" :title="t('perms.trackLower', { g })" :aria-label="t('perms.trackLower', { g })" @click="moveInTrack(tr.name, g, i)"><UIcon name="i-lucide-arrow-left" class="size-3" /></button>
+                <span class="px-0.5"><span class="text-muted tabular-nums">{{ i + 1 }}.</span> {{ g }}</span>
+                <button class="disabled:opacity-30" :disabled="i === tr.groups.length - 1" :title="t('perms.trackHigher', { g })" :aria-label="t('perms.trackHigher', { g })" @click="moveInTrack(tr.name, g, i + 2)"><UIcon name="i-lucide-arrow-right" class="size-3" /></button>
+                <button class="ml-1" :title="t('perms.removeFromTrack', { g })" :aria-label="t('perms.removeFromTrack', { g })" @click="change({ op: 'track.remove', track: tr.name, group: g })">×</button>
+              </UBadge>
+            </template>
+            <span v-if="tr.groups.length" class="text-xs text-muted">{{ t('perms.trackHighest') }}</span>
+            <USelect :model-value="''" :items="(ov?.groups || []).filter((g: any) => !tr.groups.includes(g.name)).map((g: any) => ({ label: g.name, value: g.name }))" :placeholder="t('perms.appendGroup')" class="w-40" @update:model-value="(g: any) => change({ op: 'track.append', track: tr.name, group: g })" />
+            <UButton size="xs" color="error" variant="ghost" icon="i-lucide-trash-2" :title="t('common.delete')" :aria-label="t('common.delete')" @click="deleteTrack(tr.name)" />
           </div>
         </UCard>
       </div>
@@ -225,6 +233,8 @@ async function runCheck () { checking.value = true; try { chk.value = await get(
 const newTrack = ref('')
 // confirm() is called here and not in the template: the template resolves names on the component, not on window
 function deleteGroup (g: string) { if (confirm(t('perms.deleteGroup', { g }))) change({ op: 'group.delete', group: g }, () => { selGroup.value = '' }) }
+/** Puts a group of a track at a position (1 = lowest); the bridge moves it there (track.insert). */
+function moveInTrack (tr: string, g: string, position: number) { change({ op: 'track.insert', track: tr, group: g, position }) }
 function deleteTrack (tr: string) { if (confirm(t('perms.deleteTrack', { t: tr }))) change({ op: 'track.delete', track: tr }) }
 const ctxText = (c: Record<string, string[]>) => Object.entries(c || {}).map(([k, v]) => `${k}=${v.join('|')}`).join(' ') || 'global'
 </script>
