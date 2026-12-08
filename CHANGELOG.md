@@ -19,6 +19,11 @@ Changes of this private fork on top of 0.8.4 – see [FORK.md](FORK.md).
   or refused connection or no answer within 10 s is an error (HTTP 422 with the reason; `/sdk/send` answers
   `{ok: false, message}`). A proxy bridge from before this change is reported as too old – update it.
 
+- **Deleting a track or a group in the panel (Permissions) did nothing.** The delete buttons called `confirm()` in
+  the Vue template, where it is not the browser's function ("confirm is not a function" in the console, no request).
+  The confirmation now runs in the page's script like everywhere else in the panel. A new unit test compiles every
+  template of the panel and fails when one calls a browser global (`confirm`, `alert`, `window` …).
+
 ### Not changed
 - Static services still get their ports from the node's `portRange`/`rconPortRange` like dynamic ones. Ports of
   registered services are never given to another service, so this is no collision – see FORK.md.

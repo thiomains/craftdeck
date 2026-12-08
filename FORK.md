@@ -10,6 +10,7 @@ Everything else is upstream as released.
 | `0a6958e` `fix(bridge): register static services behind the proxy like dynamic ones` | The Velocity bridge registers every running service with `proxied=true` (Paper, Purpur, Folia, Fabric), dynamic or static. The decision is in the new class `ServiceSync` (no Velocity types, unit tested). | A static task that craftdeck creates itself was never registered: `syncServers()` skipped everything that is not dynamic, and craftdeck writes `velocity.toml` only for servers of the wizard. Players could not reach such a service at all. |
 | `5adc294` `fix(send): craftdeck send reports an error when the proxy cannot send the player` | The panel asks the proxy bridge with the request `player.send` and waits for the answer (new `SendRequest` in the bridge, `player-send.ts` in the panel). | `send` answered `{"ok": true}` when the request was queued for the proxy – the proxy's result was dropped, so a send to an unknown target looked successful. |
 | (the commit that adds this file) `docs/test: …` | `CHANGELOG.md` (section *Unreleased (Fork)*), this file, `test/scenario_static_proxy.py` | |
+| `fix(panel): delete buttons of tracks and groups on the permissions page` | The two delete buttons on *Permissions* call `deleteGroup()` / `deleteTrack()` in the script, which ask with `confirm()` there. New test `test/unit/template-globals.ts`. | `confirm(…)` in a Vue template is compiled to `_ctx.confirm(…)` (the component, not `window`) and threw "confirm is not a function": the buttons did nothing. The test guards every template of the panel against this. |
 
 Not done on purpose: **separate port ranges for static services.** Static and dynamic services share the node's
 `portRange`/`rconPortRange`, but the panel never gives out a port of a registered service (`usedPorts()` takes the
@@ -25,7 +26,7 @@ New files (no merge conflicts expected):
 - `panel/server/utils/player-send.ts` (no imports, auto-imported by Nitro: `sendThroughProxies`, `PLAYER_SEND_OP`,
   types `ProxyAnswer`, `SendOutcome` – keep these names free)
 - `test/unit/ServiceSyncTest.java`, `test/unit/SendRequestTest.java`, `test/unit/player-send.ts`,
-  `test/scenario_static_proxy.py`, `FORK.md`
+  `test/scenario_static_proxy.py`, `test/unit/template-globals.ts`, `FORK.md`
 
 Changed upstream files (the places to look at when merging):
 
@@ -35,6 +36,7 @@ Changed upstream files (the places to look at when merging):
 | `panel/server/utils/sdk.ts` | `sendPlayer()` is async and returns `{ok, message, proxy}` via `coreRequest(…, 'player.send')` |
 | `panel/server/api-routes/modules.ts` | `POST /players/:uuid/send`: 422 with the reason when not sent |
 | `panel/server/api-routes/sdk.ts` | `POST /sdk/send`: `{ok, message}` from the answer |
+| `panel/app/pages/permissions.vue` | delete buttons call `deleteGroup()` / `deleteTrack()` (functions at the end of the script) |
 | `CHANGELOG.md` | section *Unreleased (Fork)* above the upstream versions |
 
 ## Taking a new upstream release
@@ -49,16 +51,19 @@ Changed upstream files (the places to look at when merging):
    drop this commit (run `ServiceSyncTest` against their code first – the velocity.toml cases).
 3. **Commit `fix(send)`:** check whether upstream changed `sendPlayer()`, the send routes or the SDK's
    `request`/`handle` mechanism. If upstream gives `send` an answer itself, drop this commit.
-4. Run the tests (below) and build (`./build.sh`, `scripts/release.sh`).
-5. **Build id:** always build with an own id, e.g.
+4. **Commit `fix(panel): delete buttons …`:** upstream `main` (12 commits after 0.8.4) still has `confirm(…)` in the
+   template of `permissions.vue`. If upstream fixes it, keep their version and drop the fork's functions; keep the test.
+   Run `test/unit/template-globals.ts` after every merge – it finds the same mistake in new pages.
+5. Run the tests (below) and build (`./build.sh`, `scripts/release.sh`).
+6. **Build id:** always build with an own id, e.g.
    `CRAFTDECK_BUILD_ID="$(node -p "require('./panel/package.json').version")+fork.$(git rev-parse --short HEAD)" scripts/release.sh`.
    A build with the plain version (`0.8.5`) would replace the upstream `versions/0.8.5` folder on install – and with
    it the way back to the release.
-6. **Bridges:** the fingerprint is a hash of `sdk/src`, `sdk/version.properties` and `bridge/<platform>/src`. The fork
+7. **Bridges:** the fingerprint is a hash of `sdk/src`, `sdk/version.properties` and `bridge/<platform>/src`. The fork
    only changes `bridge/velocity`, so only the proxy's bridge differs from upstream (Paper bridges stay identical
    to the release). After an install the Updates page shows the proxy bridge as *outdated* until it is swapped
    (`craftdeck update bridge <proxy> now|on-restart`). The panel does not check fingerprints when a service starts.
-7. **Updater:** the `release` channel offers every newer GitHub release of `updates.repo` (or the repo in
+8. **Updater:** the `release` channel offers every newer GitHub release of `updates.repo` (or the repo in
    `build.json`); *Update & restart* would replace the fork with plain upstream. Keep `autoInstall=false` (default)
    or set the channel to `off` (`craftdeck update channel off`) and install fork builds with `scripts/install.sh`.
 
@@ -69,4 +74,5 @@ Changed upstream files (the places to look at when merging):
 | `java -cp "dist/craftdeck-bridge-velocity-1.0.0.jar:.cache/velocity.jar" test/unit/ServiceSyncTest.java` | which services the proxy bridge registers: static like dynamic, not vanilla/the proxy/stopped ones, never twice when velocity.toml has them (same name, same address under another name, other case), velocity.toml entries never changed or removed, re-registering after a stop or a port change |
 | `java -cp "dist/craftdeck-bridge-velocity-1.0.0.jar:.cache/velocity.jar" test/unit/SendRequestTest.java` | the bridge's answer to `player.send` for every Velocity connection status |
 | `node --experimental-strip-types --no-warnings test/unit/player-send.ts` | the panel's decision: the proxy that has the player decides, unknown/unreachable targets, old bridges, no proxy, timeouts are never ok |
+| `node --experimental-strip-types --no-warnings test/unit/template-globals.ts` (after `pnpm install` in `panel/`) | no template of the panel calls a browser global (`confirm`, `alert`, `window` …) that Vue resolves on the component – the check itself is tested with small components first |
 | `CRAFTDECK_HOME=<test home> TEST_PORT=<proxy port> python3 test/scenario_static_proxy.py` | end to end on a test node: a static Paper task created by craftdeck is registered at the proxy (velocity.toml untouched), a player is sent there, sends to unknown/stopped targets are HTTP 422 and a CLI error, unregistered on stop, registered again on start |
