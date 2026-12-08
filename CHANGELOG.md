@@ -37,6 +37,13 @@ Changes of this private fork on top of 0.8.4 – see [FORK.md](FORK.md).
   The confirmation now runs in the page's script like everywhere else in the panel. A new unit test compiles every
   template of the panel and fails when one calls a browser global (`confirm`, `alert`, `window` …).
 
+- **Track changes that LuckPerms refuses are errors.** The Velocity bridge ignored the result of
+  `Track#appendGroup` / `Track#removeGroup`: appending a group that is already in the track or removing one that is not
+  answered "group appended" / "group removed". Now these are errors with the reason and the track's order (HTTP 400 in
+  the API, a toast in the panel, exit code 1 in the CLI); `track.create` of an existing track is an error too instead of
+  "track created". After a refused change the panel loads the tracks again, so it shows what LuckPerms has. Needs the
+  new Velocity bridge.
+
 ### Not changed
 - Static services still get their ports from the node's `portRange`/`rconPortRange` like dynamic ones. Ports of
   registered services are never given to another service, so this is no collision – see FORK.md.
