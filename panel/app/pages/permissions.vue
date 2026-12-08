@@ -129,22 +129,31 @@
         <!-- tracks -->
         <UCard v-if="tab === 'tracks'">
           <div class="mb-3 flex gap-2"><UInput v-model="newTrack" :placeholder="t('perms.newTrack')" class="w-56" /><UButton icon="i-lucide-plus" :disabled="!newTrack" @click="change({ op: 'track.create', track: newTrack }, () => { newTrack = '' })" /></div>
-          <div class="mb-2 text-sm text-muted">{{ t('perms.trackOrderHint') }}</div>
-          <div v-for="tr in ov?.tracks || []" :key="tr.name" class="flex flex-wrap items-center gap-2 border-t border-default py-2">
-            <b class="w-32">{{ tr.name }}</b>
-            <span v-if="tr.groups.length" class="text-xs text-muted">{{ t('perms.trackLowest') }}</span>
-            <template v-for="(g, i) in tr.groups" :key="g">
-              <UIcon v-if="i" name="i-lucide-chevron-right" class="text-muted" />
-              <UBadge variant="subtle" class="gap-0.5">
-                <button class="disabled:opacity-30" :disabled="i === 0" :title="t('perms.trackLower', { g })" :aria-label="t('perms.trackLower', { g })" @click="moveInTrack(tr.name, g, i)"><UIcon name="i-lucide-arrow-left" class="size-3" /></button>
-                <span class="px-0.5"><span class="text-muted tabular-nums">{{ i + 1 }}.</span> {{ g }}</span>
-                <button class="disabled:opacity-30" :disabled="i === tr.groups.length - 1" :title="t('perms.trackHigher', { g })" :aria-label="t('perms.trackHigher', { g })" @click="moveInTrack(tr.name, g, i + 2)"><UIcon name="i-lucide-arrow-right" class="size-3" /></button>
-                <button class="ml-1" :title="t('perms.removeFromTrack', { g })" :aria-label="t('perms.removeFromTrack', { g })" @click="change({ op: 'track.remove', track: tr.name, group: g })">×</button>
-              </UBadge>
-            </template>
-            <span v-if="tr.groups.length" class="text-xs text-muted">{{ t('perms.trackHighest') }}</span>
-            <USelect :model-value="''" :items="(ov?.groups || []).filter((g: any) => !tr.groups.includes(g.name)).map((g: any) => ({ label: g.name, value: g.name }))" :placeholder="t('perms.appendGroup')" class="w-40" @update:model-value="(g: any) => change({ op: 'track.append', track: tr.name, group: g })" />
-            <UButton size="xs" color="error" variant="ghost" icon="i-lucide-trash-2" :title="t('common.delete')" :aria-label="t('common.delete')" @click="deleteTrack(tr.name)" />
+          <div class="mb-3 text-sm text-muted">{{ t('perms.trackOrderHint') }}</div>
+          <div class="max-w-2xl space-y-3">
+            <div v-for="tr in ov?.tracks || []" :key="tr.name" class="rounded-lg border border-default">
+              <div class="flex flex-wrap items-center gap-2 border-b border-default px-3 py-2">
+                <span class="text-sm font-semibold">{{ tr.name }}</span>
+                <div class="ml-auto flex items-center gap-2">
+                  <USelect :model-value="''" :items="(ov?.groups || []).filter((g: any) => !tr.groups.includes(g.name)).map((g: any) => ({ label: g.name, value: g.name }))" :placeholder="t('perms.trackAppend')" size="sm" class="w-44" @update:model-value="(g: any) => change({ op: 'track.append', track: tr.name, group: g })" />
+                  <UButton size="sm" color="error" variant="ghost" icon="i-lucide-trash-2" :title="t('common.delete')" :aria-label="t('common.delete')" @click="deleteTrack(tr.name)" />
+                </div>
+              </div>
+              <!-- highest group on top: LuckPerms keeps a track from the lowest (position 1) to the highest -->
+              <ul v-if="tr.groups.length" class="divide-y divide-default">
+                <li v-for="(g, j) in [...tr.groups].reverse()" :key="g" class="flex items-center gap-2 px-3 py-1.5">
+                  <span class="text-sm">{{ g }}</span>
+                  <UBadge v-if="j === 0" size="sm" color="primary" variant="subtle" :label="t('perms.trackHighest')" />
+                  <UBadge v-if="j === tr.groups.length - 1" size="sm" color="neutral" variant="subtle" :label="t('perms.trackLowest')" />
+                  <div class="ml-auto flex">
+                    <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-arrow-up" :disabled="j === 0" :title="t('perms.trackHigher', { g })" :aria-label="t('perms.trackHigher', { g })" @click="moveInTrack(tr.name, g, tr.groups.length - j + 1)" />
+                    <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-arrow-down" :disabled="j === tr.groups.length - 1" :title="t('perms.trackLower', { g })" :aria-label="t('perms.trackLower', { g })" @click="moveInTrack(tr.name, g, tr.groups.length - j - 1)" />
+                    <UButton size="xs" color="error" variant="ghost" icon="i-lucide-x" :title="t('perms.removeFromTrack', { g })" :aria-label="t('perms.removeFromTrack', { g })" @click="change({ op: 'track.remove', track: tr.name, group: g })" />
+                  </div>
+                </li>
+              </ul>
+              <div v-else class="px-3 py-2 text-sm text-muted">{{ t('perms.trackEmpty') }}</div>
+            </div>
           </div>
         </UCard>
       </div>

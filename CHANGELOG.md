@@ -12,9 +12,9 @@ Changes of this private fork on top of 0.8.4 – see [FORK.md](FORK.md).
 - **Change the order of a track.** New op `track.insert` (`{op, track, group, position}`, position 1 = the lowest group):
   the Velocity bridge puts the group at that position through the LuckPerms API (`Track#removeGroup` +
   `Track#insertGroup`); a group that is already in the track is moved, a new one inserted, a position outside the
-  track is refused and changes nothing. In the panel every group of a track has ← / → buttons, the groups are shown
-  from the lowest (left, position 1) to the highest (right) with *lowest* / *highest* marks, and the *append* list
-  only offers groups that are not in the track. CLI: `craftdeck perms track <t> insert <g> <position>`.
+  track is refused and changes nothing. In the panel every track is a list with its highest group on top (marked
+  *highest* / *lowest*), each group has ↑ / ↓ and a remove button, and the *add as highest* list only offers groups
+  that are not in the track. CLI: `craftdeck perms track <t> insert <g> <position>`.
 - Track changes from the panel, the CLI and the API (create, delete, append, remove, insert) are pushed to the other
   servers through LuckPerms' messaging right away, like group changes – before, Paper services saw them only at their
   next sync. Needs the new Velocity bridge.

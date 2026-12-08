@@ -134,7 +134,8 @@ const en = {
     type: 'Type', name: 'Name', inherited: 'inherited', result: 'Result', checkHint: 'Every running service asks its own LuckPerms – the same result everywhere means the same permissions everywhere.',
     removeFromTrack: 'Remove {g} from the track',
     trackLowest: 'lowest', trackHighest: 'highest', trackLower: 'Move {g} one step lower', trackHigher: 'Move {g} one step higher',
-    trackOrderHint: 'A track runs from its lowest group (left) to its highest (right). Promote moves a player one group to the right, demote one to the left.',
+    trackOrderHint: 'The highest group of a track is at the top. Promote moves a player one group up, demote one group down.',
+    trackAppend: 'add as highest …', trackEmpty: 'No groups yet.',
     newTrack: 'new track', appendGroup: 'append group …', deleteTrack: 'Delete the track {t}?'
   },
   proxyPage: {
